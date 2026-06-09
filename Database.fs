@@ -13,7 +13,7 @@ module Database =
         let users =
             [ 1, "janne", 1073741824, 1
               2, "camiel", 1073741824, 5
-              3, "eleanor", 1048576, 14 ]
+              3, "eleanor", 1048577, 14 ]
             |> List.map (fun (id, name, quota, rootFolder) -> id, (id, name, quota, rootFolder))
             |> Map.ofList
 
