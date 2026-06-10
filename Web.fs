@@ -4,19 +4,50 @@ open Giraffe
 open Thoth.Json.Net
 open DrizzleCarton.Domain
 open DrizzleCarton.Model
+open DrizzleCarton.Repositories
+open DrizzleCarton.Services
+
+let private errorMessage error =
+    match error with
+    | ValidationError.UsersCouldNotBeLoaded -> "Users could not be loaded."
+    | ValidationError.EntriesCouldNotBeLoaded -> "Entries could not be loaded."
+    | ValidationError.UserNotFound id -> sprintf "User %i was not found." id
+    | ValidationError.UsernameIsEmpty -> "Username cannot be empty."
+    | ValidationError.UsernameContainsSpaces -> "Username cannot contain spaces."
+    | ValidationError.UsernameContainsReservedWord -> "Username cannot contain drizzle or carton."
+    | ValidationError.QuotaOutOfRange -> "Quota must be greater than 1MB and at most 1GB."
+    | ValidationError.EntryNameIsEmpty -> "Entry name cannot be empty."
+    | ValidationError.EntryNameContainsSlash -> "Entry name cannot contain slashes."
+    | ValidationError.EntryNameTooLong -> "Entry name cannot be longer than 64 characters."
+    | ValidationError.UnknownEntryKind kind -> sprintf "Unknown entry kind: %s." kind
+    | ValidationError.FolderMustHaveSizeZero -> "Folders must have size 0."
+    | ValidationError.FileMustHavePositiveSize -> "Files must have a positive size."
+    | ValidationError.RootFolderInvalid -> "Root folder must be a folder named files without a parent."
+    | ValidationError.ParentNotFound id -> sprintf "Parent entry %i was not found." id
+    | ValidationError.ParentMustBeFolder id -> sprintf "Parent entry %i must be a folder." id
+    | ValidationError.ParentOutsideUserRoot id -> sprintf "Parent entry %i is outside the user's root folder." id
+    | ValidationError.MaximumDepthExceeded -> "Entries can only be nested up to six levels deep."
+    | ValidationError.EntryNotFound id -> sprintf "Entry %i was not found." id
 
 let private validationResponse error =
     match error with
+    | ValidationError.UsersCouldNotBeLoaded
+    | ValidationError.EntriesCouldNotBeLoaded -> ServerErrors.INTERNAL_ERROR (errorMessage error)
+    | ValidationError.UserNotFound _
     | ValidationError.EntryNotFound _
     | ValidationError.ParentNotFound _
-    | ValidationError.ParentOutsideUserRoot _ -> RequestErrors.NOT_FOUND (Support.errorMessage error)
-    | _ -> RequestErrors.BAD_REQUEST (Support.errorMessage error)
+    | ValidationError.ParentOutsideUserRoot _ -> RequestErrors.NOT_FOUND (errorMessage error)
+    | _ -> RequestErrors.BAD_REQUEST (errorMessage error)
 
 let users : HttpHandler =
     fun next ctx ->
         let db = ctx.GetService<DrizzleCarton.Database> ()
-        let response = UserRepository.all db |> List.map Dto.user
-        json response next ctx
+
+        match UserRepository.all db with
+        | Ok users ->
+            let response = users |> List.map Dto.user
+            json response next ctx
+        | Error error -> validationResponse error next ctx
 
 let user id : HttpHandler =
     fun next ctx ->
@@ -54,19 +85,19 @@ let createUser : HttpHandler =
         match fromJson<CreateUser> data with
         | Error e -> return! RequestErrors.BAD_REQUEST e next ctx
         | Ok request ->
-            match EntryRepository.addRoot db with
+            match UserService.createUser db request.Name request.Quota with
+            | Ok user -> return! json (Dto.user user) next ctx
             | Error error -> return! validationResponse error next ctx
-            | Ok root ->
-                match UserRepository.add db request.Name request.Quota root.Id with
-                | Ok user -> return! json (Dto.user user) next ctx
-                | Error error -> return! validationResponse error next ctx
     }
 
-let rec private buildEntryTree db entry : EntryTreeResponse =
-    { Entry = Dto.entry entry
-      Subentries =
-        EntryRepository.fetchSubentries db entry.Id
-        |> List.map (buildEntryTree db) }
+let rec private buildEntryTree db (entry: Entry) : Result<EntryTreeResponse, ValidationError> =
+    result {
+        let! subentries = EntryRepository.fetchSubentries db entry.Id
+        let! subtrees = subentries |> Result.traverse (buildEntryTree db)
+        return
+            { Entry = Dto.entry entry
+              Subentries = subtrees }
+    }
 
 let entries userId : HttpHandler =
     fun next ctx -> task {
@@ -77,7 +108,10 @@ let entries userId : HttpHandler =
         | Ok user ->
             match EntryRepository.fetch db user.RootFolder with
             | Error error -> return! validationResponse error next ctx
-            | Ok root -> return! json (buildEntryTree db root) next ctx
+            | Ok root ->
+                match buildEntryTree db root with
+                | Ok tree -> return! json tree next ctx
+                | Error error -> return! validationResponse error next ctx
     }
 
 type CreateFolder =

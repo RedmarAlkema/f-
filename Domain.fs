@@ -22,8 +22,21 @@ module Result =
         | Some value -> Ok value
         | None -> Error error
 
+    let traverse mapper values =
+        let folder value state =
+            result {
+                let! mapped = mapper value
+                let! mappedValues = state
+                return mapped :: mappedValues
+            }
+
+        List.foldBack folder values (Ok [])
+
 [<RequireQualifiedAccess>]
 type ValidationError =
+    | UsersCouldNotBeLoaded
+    | EntriesCouldNotBeLoaded
+    | UserNotFound of int
     | UsernameIsEmpty
     | UsernameContainsSpaces
     | UsernameContainsReservedWord
@@ -116,10 +129,16 @@ module EntryKind =
         | EntryKind.File -> "file"
 
 module User =
-    let create id username quota rootFolder =
+    let validate username quota =
         result {
             let! username = Username.create username
             let! quota = Quota.create quota
+            return username, quota
+        }
+
+    let create id username quota rootFolder =
+        result {
+            let! username, quota = validate username quota
             return
                 { Id = id
                   Username = username
@@ -244,22 +263,3 @@ module Support =
                   Kind = EntryKind.Folder
                   Size = 0 }
         }
-
-    let errorMessage error =
-        match error with
-        | ValidationError.UsernameIsEmpty -> "Username cannot be empty."
-        | ValidationError.UsernameContainsSpaces -> "Username cannot contain spaces."
-        | ValidationError.UsernameContainsReservedWord -> "Username cannot contain drizzle or carton."
-        | ValidationError.QuotaOutOfRange -> "Quota must be greater than 1MB and at most 1GB."
-        | ValidationError.EntryNameIsEmpty -> "Entry name cannot be empty."
-        | ValidationError.EntryNameContainsSlash -> "Entry name cannot contain slashes."
-        | ValidationError.EntryNameTooLong -> "Entry name cannot be longer than 64 characters."
-        | ValidationError.UnknownEntryKind kind -> sprintf "Unknown entry kind: %s." kind
-        | ValidationError.FolderMustHaveSizeZero -> "Folders must have size 0."
-        | ValidationError.FileMustHavePositiveSize -> "Files must have a positive size."
-        | ValidationError.RootFolderInvalid -> "Root folder must be a folder named files without a parent."
-        | ValidationError.ParentNotFound id -> sprintf "Parent entry %i was not found." id
-        | ValidationError.ParentMustBeFolder id -> sprintf "Parent entry %i must be a folder." id
-        | ValidationError.ParentOutsideUserRoot id -> sprintf "Parent entry %i is outside the user's root folder." id
-        | ValidationError.MaximumDepthExceeded -> "Entries can only be nested up to six levels deep."
-        | ValidationError.EntryNotFound id -> sprintf "Entry %i was not found." id
