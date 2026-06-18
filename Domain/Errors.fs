@@ -15,6 +15,7 @@ type ValidationError =
     | UnknownEntryKind of string
     | FolderMustHaveSizeZero
     | FileMustHavePositiveSize
+    | QuotaExceeded
     | RootFolderInvalid
     | ParentNotFound of int
     | ParentMustBeFolder of int

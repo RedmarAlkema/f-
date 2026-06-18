@@ -66,3 +66,8 @@ module EntryRepository =
         Database.addEntry db (name, Some parentId, "folder", 0)
         |> Result.mapError (fun _ -> ValidationError.ParentNotFound parentId)
         |> Result.bind toEntry
+
+    let addFile db parentId name size =
+        Database.addEntry db (name, Some parentId, "file", size)
+        |> Result.mapError (fun _ -> ValidationError.ParentNotFound parentId)
+        |> Result.bind toEntry

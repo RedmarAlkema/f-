@@ -12,6 +12,15 @@ module UserService =
             return! UserRepository.addValidated db username quota root.Id
         }
 
+module EntryService =
+    let createFile db userId parentId name size =
+        result {
+            let! user = UserRepository.fetch db userId
+            let! entries = EntryRepository.all db
+            let! file = Support.validateFileCreation user entries parentId name size
+            return! EntryRepository.addFile db parentId (EntryName.value file.Name) file.Size
+        }
+
 module SupportService =
     let createFolder db userId parentId name =
         result {

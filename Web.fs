@@ -22,6 +22,7 @@ let private errorMessage error =
     | ValidationError.UnknownEntryKind kind -> sprintf "Unknown entry kind: %s." kind
     | ValidationError.FolderMustHaveSizeZero -> "Folders must have size 0."
     | ValidationError.FileMustHavePositiveSize -> "Files must have a positive size."
+    | ValidationError.QuotaExceeded -> "The file would exceed the user's quota."
     | ValidationError.RootFolderInvalid -> "Root folder must be a folder named files without a parent."
     | ValidationError.ParentNotFound id -> sprintf "Parent entry %i was not found." id
     | ValidationError.ParentMustBeFolder id -> sprintf "Parent entry %i must be a folder." id
@@ -118,6 +119,24 @@ type CreateFolder =
     { Name: string
       ParentId: int }
 
+type CreateFile =
+    { Name: string
+      ParentId: int
+      Size: int }
+
+let createFile userId : HttpHandler =
+    fun next ctx -> task {
+        let db = ctx.GetService<DrizzleCarton.Database> ()
+        let! data = ctx.ReadBodyBufferedFromRequestAsync()
+
+        match fromJson<CreateFile> data with
+        | Error e -> return! RequestErrors.BAD_REQUEST e next ctx
+        | Ok request ->
+            match EntryService.createFile db userId request.ParentId request.Name request.Size with
+            | Ok file -> return! json (Dto.entry file) next ctx
+            | Error error -> return! validationResponse error next ctx
+    }
+
 let createFolder userId : HttpHandler =
     fun next ctx -> task {
         let db = ctx.GetService<DrizzleCarton.Database> ()
@@ -156,6 +175,7 @@ let webApp : HttpHandler =
           PUT >=> routef "/user/%i/username" renameUser
 
           GET >=> routef "/user/%i/file" entries
+          POST >=> routef "/user/%i/file" createFile
 
           POST >=> routef "/support/user/%i/folder" createFolder
           GET >=> routef "/support/user/%i/bytes" bytesStored

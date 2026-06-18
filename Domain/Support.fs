@@ -75,3 +75,25 @@ module Support =
                   Kind = EntryKind.Folder
                   Size = 0 }
         }
+
+    let validateFileCreation user entries parentId name size =
+        result {
+            let userEntries = entriesForUser user entries
+
+            let! parent =
+                userEntries
+                |> List.tryFind (fun entry -> entry.Id = parentId)
+                |> Result.ofOption (ValidationError.ParentOutsideUserRoot parentId)
+
+            if parent.Kind <> EntryKind.Folder then
+                return! Error(ValidationError.ParentMustBeFolder parentId)
+
+            let! parentDepth = depthOf parent userEntries
+            if parentDepth >= 6 then
+                return! Error ValidationError.MaximumDepthExceeded
+
+            if int64 (totalBytesStored user entries) + int64 size > int64 (Quota.value user.Quota) then
+                return! Error ValidationError.QuotaExceeded
+
+            return! Entry.create 0 name (Some parentId) "file" size
+        }

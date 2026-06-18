@@ -1,0 +1,191 @@
+{
+  "info": {
+    "name": "DrizzleCarton API",
+    "description": "Postman collection for testing the DrizzleCarton Giraffe API. Start the app with `dotnet run` and update the `baseUrl` collection variable if the server uses another port.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get all users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/user"
+          }
+        },
+        {
+          "name": "Get user by id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/user/1"
+          }
+        },
+        {
+          "name": "Create valid user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"nora\",\n  \"Quota\": 2097152\n}"
+            },
+            "url": "{{baseUrl}}/user"
+          }
+        },
+        {
+          "name": "Create invalid user - reserved word",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"drizzlefan\",\n  \"Quota\": 2097152\n}"
+            },
+            "url": "{{baseUrl}}/user"
+          }
+        },
+        {
+          "name": "Rename user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "\"janne-renamed\""
+            },
+            "url": "{{baseUrl}}/user/1/username"
+          }
+        },
+        {
+          "name": "Rename user invalid - spaces",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "\"bad name\""
+            },
+            "url": "{{baseUrl}}/user/1/username"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Entries",
+      "item": [
+        {
+          "name": "Get user file tree",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/user/1/file"
+          }
+        },
+        {
+          "name": "Get missing user file tree",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/user/999/file"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Support",
+      "item": [
+        {
+          "name": "Create folder in user's root",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"support-folder\",\n  \"ParentId\": 1\n}"
+            },
+            "url": "{{baseUrl}}/support/user/1/folder"
+          }
+        },
+        {
+          "name": "Create folder invalid - slash in name",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"bad/folder\",\n  \"ParentId\": 1\n}"
+            },
+            "url": "{{baseUrl}}/support/user/1/folder"
+          }
+        },
+        {
+          "name": "Create folder invalid - parent is file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"inside-file\",\n  \"ParentId\": 4\n}"
+            },
+            "url": "{{baseUrl}}/support/user/1/folder"
+          }
+        },
+        {
+          "name": "Get bytes stored",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/support/user/1/bytes"
+          }
+        },
+        {
+          "name": "Get largest entry",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/support/user/1/largest"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    }
+  ]
+}
