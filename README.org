@@ -1,36 +1,44 @@
 #+title: DrizzleCarton
 
-DrizzleCarton is een kleine Giraffe/F# web-API voor de opdracht. De applicatie gebruikt bewust een in-memory database, zoals beschreven in de opdracht. Bij elke herstart wordt de database opnieuw gevuld met de vaste gebruikers en entries uit =Database.fs=.
+DrizzleCarton is een kleine F# web-API met Giraffe. De applicatie stelt een eenvoudige cloud-storage administratie voor: users hebben een quota, users hebben een root folder, en entries zijn folders of files.
 
-* Starten
+De database is bewust in-memory. Dat betekent dat er geen externe database nodig is en dat alle testdata opnieuw wordt geladen zodra je de applicatie herstart.
+
+* Applicatie starten
 
 #+begin_src powershell
 dotnet restore
 dotnet run
 #+end_src
 
-De voorbeelden en Postman collections gebruiken standaard:
+Standaard draait de API op:
 
 #+begin_src text
 http://localhost:5000
 #+end_src
 
-Als =dotnet run= een andere poort toont, pas dan in Postman de collection variable =baseUrl= aan.
+Als =dotnet run= een andere URL toont, gebruik dan die URL in Postman, curl of je browser.
 
-* Projectstructuur
+* Testdata resetten
 
-#+begin_src text
-Database.fs              infrastructuur: in-memory opslag en side-effects
-Domain/                  pure domeintypes, validatie en domeinregels
-Model.fs                 DTO's en JSON helpers voor de HTTP boundary
-Repositories.fs          vertaling tussen database-tuples en domeintypes
-Services.fs              use-cases en coordinatie tussen repositories/domain
-Web.fs                   Giraffe routes en HTTP response mapping
-Program.fs               ASP.NET/Giraffe configuratie
-docs/                    opdracht, rubriek en Postman collections
+Omdat de database in-memory is, reset je de data door de applicatie te stoppen en opnieuw te starten.
+
+#+begin_src powershell
+Ctrl+C
+dotnet run
 #+end_src
 
-* API endpoints
+Na een verse start bestaan deze users:
+
+#+begin_src text
+1 - janne   - root folder 1
+2 - camiel  - root folder 5
+3 - eleanor - root folder 14
+#+end_src
+
+Nieuwe users en entries die je via de API aanmaakt verdwijnen dus weer na een herstart.
+
+* Belangrijkste endpoints
 
 ** Users
 
@@ -41,7 +49,7 @@ POST /user
 PUT  /user/{id}/username
 #+end_src
 
-Voorbeeld =POST /user= body:
+Voorbeeld om een user aan te maken:
 
 #+begin_src json
 {
@@ -50,30 +58,32 @@ Voorbeeld =POST /user= body:
 }
 #+end_src
 
-Voorbeeld =PUT /user/1/username= body:
+Een username mag niet leeg zijn, geen spaties bevatten, en mag de woorden =drizzle= of =carton= niet bevatten. De quota moet groter zijn dan 1 MB en maximaal 1 GB.
 
-#+begin_src json
-"Janne-renamed"
-#+end_src
-
-** Entries
+** Files en folders bekijken
 
 #+begin_src text
 GET  /user/{id}/file
 POST /user/{id}/file
 #+end_src
 
-Voorbeeld =POST /user/4/file= body:
+Met =GET /user/1/file= krijg je de folder tree van user 1 terug.
+
+Een file toevoegen kan zo:
 
 #+begin_src json
 {
   "Name": "notes.txt",
-  "ParentId": 21,
+  "ParentId": 1,
   "Size": 1024
 }
 #+end_src
 
+Files moeten een positieve size hebben. Bestandsnamen mogen geen slashes, backslashes, control characters of meer dan 64 tekens bevatten. De API weigert ook files waardoor de quota van de user wordt overschreden.
+
 ** Support use-cases
+
+De support API bevat de drie use-cases uit de opdracht:
 
 #+begin_src text
 POST /support/user/{id}/folder
@@ -81,77 +91,51 @@ GET  /support/user/{id}/bytes
 GET  /support/user/{id}/largest
 #+end_src
 
-Voorbeeld =POST /support/user/4/folder= body:
+Een folder aanmaken in de root folder van user 1:
 
 #+begin_src json
 {
   "Name": "documenten",
-  "ParentId": 21
+  "ParentId": 1
 }
 #+end_src
 
-* Postman
+=GET /support/user/1/bytes= geeft terug hoeveel bytes user 1 heeft opgeslagen.
 
-Importeer deze bestanden in Postman:
+=GET /support/user/1/largest= geeft de grootste entry terug, inclusief het path.
 
-- =docs/postman_collection.json= voor de normale API en de drie support use-cases.
-- =docs/extra_postman_collection.json= voor aanvullende requirement-tests.
+* Testen met Postman
 
-Aanbevolen volgorde:
+In =docs/postman_collection.json= staat een gecombineerde Postman collection. Die bevat de normale flow, validatiegevallen en scripts die ids opslaan voor latere requests.
 
-1. Herstart de app, zodat de in-memory database weer voorspelbaar is.
-2. Run in de normale collection =Create valid test user=.
-3. Die request maakt een unieke username zoals =Redmar1712345678= en slaat =testUserId= en =testRootFolderId= op als Postman global variables.
-4. Run daarna de extra collection; die gebruikt deze opgeslagen waarden.
+Importeer dit bestand in Postman en run de requests bij voorkeur na een verse start van de applicatie.
 
-De extra collection bevat bewust alleen tests die niet al in de normale collection zitten.
+De request =Create valid test user= slaat bijvoorbeeld automatisch =testUserId= en =testRootFolderId= op, zodat de file- en depth-tests daarna dezelfde testuser gebruiken.
 
-* Requirements checklist
+* Opbouw van de code
 
-** User
+De code is opgesplitst zodat de domeinlogica niet afhankelijk is van HTTP of database-details.
 
-- [X] Id's worden gegenereerd door de database-laag bij =addUser=.
-- [X] Username mag niet leeg zijn.
-- [X] Username mag geen whitespace bevatten.
-- [X] Username mag geen =drizzle= of =carton= bevatten.
-- [X] Quota moet groter zijn dan =1024 * 1024= bytes.
-- [X] Quota moet kleiner dan of gelijk aan =2^30= bytes zijn.
-- [X] Een nieuwe user krijgt via =UserService.createUser= eerst een root folder en daarna pas de user met =RootFolder=.
+#+begin_src text
+Database.fs              in-memory opslag en mutaties
+Domain/                  domeintypes, value objects en pure validatie
+Model.fs                 DTO's en JSON helpers
+Repositories.fs          vertaling tussen database-tuples en domeinmodellen
+Services.fs              use-cases
+Web.fs                   Giraffe routes en HTTP responses
+Program.fs               applicatieconfiguratie
+#+end_src
 
-** Entry
+De belangrijkste domeinregels zitten in =Domain/=. Daar worden onder andere usernames, quota, entry names, entry kind, max depth, parent-folder regels en quota checks gevalideerd.
 
-- [X] Entry kind wordt vanuit database-tekst vertaald naar =EntryKind.Folder= of =EntryKind.File=.
-- [X] Onbekende entry kind strings worden afgewezen.
-- [X] Folders moeten size =0= hebben.
-- [X] Files moeten size groter dan =0= hebben.
-- [X] Root folders moeten =files= heten, geen parent hebben, folder zijn en size =0= hebben.
-- [X] Nieuwe child entries krijgen altijd een parent via =Entry.createChild=.
-- [X] Parent moet binnen de root van dezelfde user vallen bij folder/file creation.
-- [X] Parent moet een folder zijn bij folder/file creation.
-- [X] Entry names mogen niet leeg zijn.
-- [X] Entry names mogen geen =/= of =\= bevatten.
-- [X] Entry names mogen geen control characters bevatten, zodat JSON escapes zoals =\f= niet als bestandsnaam worden geaccepteerd.
-- [X] Entry names mogen maximaal 64 tekens zijn.
-- [X] Nieuwe folders en files mogen niet dieper dan level 6 geplaatst worden.
-- [X] File creation weigert bestanden waardoor de quota overschreden wordt.
+* Ontwerpkeuze
 
-* Use-cases checklist
+De structuur volgt de onion-richting:
 
-- [X] Support staff kan een folder aanmaken in de root folder of een subfolder.
-- [X] Support staff kan het totaal aantal opgeslagen bytes van een user opvragen.
-- [X] Support staff kan de grootste entry plus path opvragen.
-- [X] Existing admin flow om users te bekijken en te hernoemen blijft beschikbaar.
-- [X] File creation is toegevoegd om de quota-requirement testbaar te maken.
+- Het domein kent geen Giraffe, HTTP context of database.
+- Repositories vormen de laag tussen de in-memory database en het domein.
+- Services coordineren use-cases.
+- Web.fs is de buitenste HTTP-laag.
+- Database.fs bevat de side-effects.
 
-* Onion architecture beoordeling
-
-De code volgt de onion-richting:
-
-- =Domain/= bevat geen Giraffe, HTTP of database-afhankelijkheden.
-- =Domain/= bevat value objects, pure validatie en pure berekeningen.
-- =Repositories.fs= is de adapter tussen de in-memory database en het domein.
-- =Services.fs= bevat use-case coordinatie en roept domain + repositories aan.
-- =Web.fs= is de buitenste HTTP-laag en vertaalt JSON/HTTP naar service calls.
-- =Database.fs= bevat de side-effects en staat buiten het domein.
-
-Kritische kanttekening: =Database.fs= is nog steeds een simpele mutable in-memory adapter in plaats van een echte database of interface-gedreven repository abstractie. Dat is volgens de opdracht toegestaan, omdat de opdracht expliciet zegt dat een in-memory database gebruikt wordt. Voor een groter production-systeem zou je de repository-contracten explicieter kunnen maken, maar voor deze opdracht is de scheiding tussen pure domeinlogica en side-effects helder genoeg.
+De database is nog steeds een simpele mutable in-memory adapter. Dat past bij de opdracht, omdat er expliciet met een in-memory database gewerkt wordt. Voor een grotere applicatie zou je repository-contracten nog explicieter kunnen maken, maar voor deze opdracht is de scheiding tussen domeinlogica en infrastructuur duidelijk.

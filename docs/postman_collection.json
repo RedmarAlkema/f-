@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "DrizzleCarton API",
-    "description": "Postman collection for testing the DrizzleCarton Giraffe API. Start the app with `dotnet run` and update the `baseUrl` collection variable if the server uses another port.",
+    "description": "Combined Postman collection for DrizzleCarton. Start the app with `dotnet run`. The collection stores ids for created test data in collection variables.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -16,8 +16,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Returns a list of users', function () {",
+                  "pm.test('Status code is 200', function () {",
                   "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array', function () {",
                   "  const users = pm.response.json();",
                   "  pm.expect(users).to.be.an('array');",
                   "});",
@@ -48,8 +51,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Returns one user', function () {",
+                  "pm.test('Status code is 200', function () {",
                   "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response has Id, Username, Quota and RootFolder', function () {",
                   "  const user = pm.response.json();",
                   "  pm.expect(user).to.have.property('Id');",
                   "  pm.expect(user).to.have.property('Username');",
@@ -73,13 +79,17 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const created = pm.response.json();",
-                  "pm.globals.set('testUserId', String(created.Id));",
-                  "pm.globals.set('testRootFolderId', String(created.RootFolder));",
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
                   "",
-                  "pm.test('Test user id and root folder were saved', function () {",
-                  "  pm.expect(created.Id).to.be.a('number');",
-                  "  pm.expect(created.RootFolder).to.be.a('number');",
+                  "const user = pm.response.json();",
+                  "pm.collectionVariables.set('testUserId', String(user.Id));",
+                  "pm.collectionVariables.set('testRootFolderId', String(user.RootFolder));",
+                  "",
+                  "pm.test('Test user id and root folder id are saved', function () {",
+                  "  pm.expect(user.Id).to.be.a('number');",
+                  "  pm.expect(user.RootFolder).to.be.a('number');",
                   "});"
                 ]
               }
@@ -101,7 +111,20 @@
           }
         },
         {
-          "name": "Create invalid user - reserved word",
+          "name": "Create invalid user - reserved word drizzle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -118,7 +141,140 @@
           }
         },
         {
+          "name": "Create invalid user - reserved word carton",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"cartonfan\",\n  \"Quota\": 2097152\n}"
+            },
+            "url": "{{baseUrl}}/user"
+          }
+        },
+        {
+          "name": "Create invalid user - spaces",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"bad name\",\n  \"Quota\": 2097152\n}"
+            },
+            "url": "{{baseUrl}}/user"
+          }
+        },
+        {
+          "name": "Create invalid user - quota exactly 1MB",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"smallquota\",\n  \"Quota\": 1048576\n}"
+            },
+            "url": "{{baseUrl}}/user"
+          }
+        },
+        {
+          "name": "Create invalid user - quota above 1GB",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"largequota\",\n  \"Quota\": 1073741825\n}"
+            },
+            "url": "{{baseUrl}}/user"
+          }
+        },
+        {
           "name": "Rename user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -135,7 +291,20 @@
           }
         },
         {
-          "name": "Rename user invalid - spaces",
+          "name": "Rename invalid user - spaces",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -157,7 +326,26 @@
       "name": "Entries",
       "item": [
         {
-          "name": "Get user file tree",
+          "name": "Get file tree",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Tree has Entry and Subentries', function () {",
+                  "  const tree = pm.response.json();",
+                  "  pm.expect(tree).to.have.property('Entry');",
+                  "  pm.expect(tree).to.have.property('Subentries');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/user/1/file"
@@ -165,6 +353,19 @@
         },
         {
           "name": "Get missing user file tree",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/user/999/file"
@@ -173,10 +374,304 @@
       ]
     },
     {
+      "name": "Files",
+      "item": [
+        {
+          "name": "Create valid file for test user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const file = pm.response.json();",
+                  "pm.collectionVariables.set('testFileId', String(file.Id));",
+                  "",
+                  "pm.test('Created file id is saved', function () {",
+                  "  pm.expect(file.Id).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"notes.txt\",\n  \"ParentId\": {{testRootFolderId}},\n  \"Size\": 1024\n}"
+            },
+            "url": "{{baseUrl}}/user/{{testUserId}}/file"
+          }
+        },
+        {
+          "name": "Invalid file - size zero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"empty.txt\",\n  \"ParentId\": {{testRootFolderId}},\n  \"Size\": 0\n}"
+            },
+            "url": "{{baseUrl}}/user/{{testUserId}}/file"
+          }
+        },
+        {
+          "name": "Invalid file - slash in name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"bad/file.txt\",\n  \"ParentId\": {{testRootFolderId}},\n  \"Size\": 100\n}"
+            },
+            "url": "{{baseUrl}}/user/{{testUserId}}/file"
+          }
+        },
+        {
+          "name": "Invalid file - backslash in name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"bad\\\\file.txt\",\n  \"ParentId\": {{testRootFolderId}},\n  \"Size\": 100\n}"
+            },
+            "url": "{{baseUrl}}/user/{{testUserId}}/file"
+          }
+        },
+        {
+          "name": "Invalid file - name too long",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"this-file-name-is-definitely-longer-than-sixty-four-characters-total.txt\",\n  \"ParentId\": {{testRootFolderId}},\n  \"Size\": 100\n}"
+            },
+            "url": "{{baseUrl}}/user/{{testUserId}}/file"
+          }
+        },
+        {
+          "name": "Invalid file - quota exceeded",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"too-large.bin\",\n  \"ParentId\": 14,\n  \"Size\": 2\n}"
+            },
+            "url": "{{baseUrl}}/user/3/file"
+          }
+        },
+        {
+          "name": "Invalid file - parent outside user root",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"outside.txt\",\n  \"ParentId\": 1,\n  \"Size\": 100\n}"
+            },
+            "url": "{{baseUrl}}/user/3/file"
+          }
+        },
+        {
+          "name": "Invalid file - parent is a file",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "const userId = pm.collectionVariables.get('testUserId');",
+                  "const rootFolderId = Number(pm.collectionVariables.get('testRootFolderId'));",
+                  "",
+                  "pm.sendRequest({",
+                  "  url: `${baseUrl}/user/${userId}/file`,",
+                  "  method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' },",
+                  "  body: {",
+                  "    mode: 'raw',",
+                  "    raw: JSON.stringify({",
+                  "      Name: `parent-file-${Date.now()}.txt`,",
+                  "      ParentId: rootFolderId,",
+                  "      Size: 100",
+                  "    })",
+                  "  }",
+                  "}, function (err, res) {",
+                  "  if (err) { throw err; }",
+                  "  const created = res.json();",
+                  "  pm.collectionVariables.set('parentFileIdForInvalidParentTest', String(created.Id));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"inside-file.txt\",\n  \"ParentId\": {{parentFileIdForInvalidParentTest}},\n  \"Size\": 100\n}"
+            },
+            "url": "{{baseUrl}}/user/{{testUserId}}/file"
+          }
+        }
+      ]
+    },
+    {
       "name": "Support",
       "item": [
         {
-          "name": "Create folder in user's root",
+          "name": "Create folder in root",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -193,7 +688,20 @@
           }
         },
         {
-          "name": "Create folder invalid - slash in name",
+          "name": "Create invalid folder - slash in name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -210,7 +718,20 @@
           }
         },
         {
-          "name": "Create folder invalid - parent is file",
+          "name": "Create invalid folder - parent is file",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -228,6 +749,25 @@
         },
         {
           "name": "Get bytes stored",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response contains BytesStored and Quota', function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response).to.have.property('BytesStored');",
+                  "  pm.expect(response).to.have.property('Quota');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/support/user/1/bytes"
@@ -235,9 +775,118 @@
         },
         {
           "name": "Get largest entry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response contains Entry and Path', function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response).to.have.property('Entry');",
+                  "  pm.expect(response).to.have.property('Path');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/support/user/1/largest"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Depth",
+      "item": [
+        {
+          "name": "Create folders level 1 to 6 for test user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "const userId = pm.collectionVariables.get('testUserId');",
+                  "const rootFolderId = Number(pm.collectionVariables.get('testRootFolderId'));",
+                  "const names = ['level-1', 'level-2', 'level-3', 'level-4', 'level-5', 'level-6'];",
+                  "",
+                  "function createFolder(index, parentId) {",
+                  "  if (index >= names.length) {",
+                  "    pm.collectionVariables.set('deepestFolderId', String(parentId));",
+                  "    return;",
+                  "  }",
+                  "",
+                  "  pm.sendRequest({",
+                  "    url: `${baseUrl}/support/user/${userId}/folder`,",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: {",
+                  "      mode: 'raw',",
+                  "      raw: JSON.stringify({ Name: names[index], ParentId: parentId })",
+                  "    }",
+                  "  }, function (err, res) {",
+                  "    if (err) { throw err; }",
+                  "    const created = res.json();",
+                  "    createFolder(index + 1, created.Id);",
+                  "  });",
+                  "}",
+                  "",
+                  "createFolder(0, rootFolderId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deepest folder id was saved', function () {",
+                  "  pm.expect(pm.collectionVariables.get('deepestFolderId')).to.not.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/user/{{testUserId}}/file"
+          }
+        },
+        {
+          "name": "Invalid folder - beyond max depth",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Name\": \"too-deep-folder\",\n  \"ParentId\": {{deepestFolderId}}\n}"
+            },
+            "url": "{{baseUrl}}/support/user/{{testUserId}}/folder"
           }
         }
       ]
@@ -247,6 +896,26 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:5000"
+    },
+    {
+      "key": "testUserId",
+      "value": ""
+    },
+    {
+      "key": "testRootFolderId",
+      "value": ""
+    },
+    {
+      "key": "testFileId",
+      "value": ""
+    },
+    {
+      "key": "parentFileIdForInvalidParentTest",
+      "value": ""
+    },
+    {
+      "key": "deepestFolderId",
+      "value": ""
     }
   ]
 }
