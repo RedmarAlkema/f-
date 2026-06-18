@@ -18,6 +18,7 @@ let private errorMessage error =
     | ValidationError.QuotaOutOfRange -> "Quota must be greater than 1MB and at most 1GB."
     | ValidationError.EntryNameIsEmpty -> "Entry name cannot be empty."
     | ValidationError.EntryNameContainsSlash -> "Entry name cannot contain slashes."
+    | ValidationError.EntryNameContainsControlCharacter -> "Entry name cannot contain control characters."
     | ValidationError.EntryNameTooLong -> "Entry name cannot be longer than 64 characters."
     | ValidationError.UnknownEntryKind kind -> sprintf "Unknown entry kind: %s." kind
     | ValidationError.FolderMustHaveSizeZero -> "Folders must have size 0."

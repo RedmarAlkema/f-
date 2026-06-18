@@ -11,6 +11,7 @@ type ValidationError =
     | QuotaOutOfRange
     | EntryNameIsEmpty
     | EntryNameContainsSlash
+    | EntryNameContainsControlCharacter
     | EntryNameTooLong
     | UnknownEntryKind of string
     | FolderMustHaveSizeZero

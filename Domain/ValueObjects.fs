@@ -41,6 +41,8 @@ module EntryName =
             Error ValidationError.EntryNameIsEmpty
         elif name.Contains "/" || name.Contains "\\" then
             Error ValidationError.EntryNameContainsSlash
+        elif name |> Seq.exists Char.IsControl then
+            Error ValidationError.EntryNameContainsControlCharacter
         elif name.Length > 64 then
             Error ValidationError.EntryNameTooLong
         else

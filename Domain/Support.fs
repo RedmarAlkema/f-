@@ -66,14 +66,7 @@ module Support =
             if parentDepth >= 6 then
                 return! Error ValidationError.MaximumDepthExceeded
 
-            let! folderName = EntryName.create name
-
-            return
-                { Id = 0
-                  Name = folderName
-                  Parent = Some parentId
-                  Kind = EntryKind.Folder
-                  Size = 0 }
+            return! Entry.createChild 0 name parentId "folder" 0
         }
 
     let validateFileCreation user entries parentId name size =
@@ -95,5 +88,5 @@ module Support =
             if int64 (totalBytesStored user entries) + int64 size > int64 (Quota.value user.Quota) then
                 return! Error ValidationError.QuotaExceeded
 
-            return! Entry.create 0 name (Some parentId) "file" size
+            return! Entry.createChild 0 name parentId "file" size
         }

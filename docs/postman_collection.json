@@ -10,6 +10,31 @@
       "item": [
         {
           "name": "Get all users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns a list of users', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const users = pm.response.json();",
+                  "  pm.expect(users).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('Each user has Id, Username, Quota and RootFolder', function () {",
+                  "  const users = pm.response.json();",
+                  "  users.forEach(function (user) {",
+                  "    pm.expect(user).to.have.property('Id');",
+                  "    pm.expect(user).to.have.property('Username');",
+                  "    pm.expect(user).to.have.property('Quota');",
+                  "    pm.expect(user).to.have.property('RootFolder');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/user"
@@ -17,13 +42,49 @@
         },
         {
           "name": "Get user by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns one user', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const user = pm.response.json();",
+                  "  pm.expect(user).to.have.property('Id');",
+                  "  pm.expect(user).to.have.property('Username');",
+                  "  pm.expect(user).to.have.property('Quota');",
+                  "  pm.expect(user).to.have.property('RootFolder');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/user/1"
           }
         },
         {
-          "name": "Create valid user",
+          "name": "Create valid test user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const created = pm.response.json();",
+                  "pm.globals.set('testUserId', String(created.Id));",
+                  "pm.globals.set('testRootFolderId', String(created.RootFolder));",
+                  "",
+                  "pm.test('Test user id and root folder were saved', function () {",
+                  "  pm.expect(created.Id).to.be.a('number');",
+                  "  pm.expect(created.RootFolder).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -34,7 +95,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"Name\": \"nora\",\n  \"Quota\": 2097152\n}"
+              "raw": "{\n  \"Name\": \"Redmar{{$timestamp}}\",\n  \"Quota\": 2097152\n}"
             },
             "url": "{{baseUrl}}/user"
           }

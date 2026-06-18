@@ -25,7 +25,7 @@ module EntryKind =
         | EntryKind.File -> "file"
 
 module Entry =
-    let create id name parent kind size =
+    let create id name (parent: int option) kind size =
         result {
             let! name = EntryName.create name
             let! kind = EntryKind.fromDatabase kind
@@ -35,6 +35,11 @@ module Entry =
                 return! Error ValidationError.FolderMustHaveSizeZero
             | EntryKind.File when size <= 0 ->
                 return! Error ValidationError.FileMustHavePositiveSize
+            | _ when parent.IsNone
+                     && (kind <> EntryKind.Folder
+                         || EntryName.value name <> "files"
+                         || size <> 0) ->
+                return! Error ValidationError.RootFolderInvalid
             | _ ->
                 return
                     { Id = id
@@ -54,6 +59,9 @@ module Entry =
                 Ok root
             else
                 Error ValidationError.RootFolderInvalid)
+
+    let createChild id name (parentId: int) kind size =
+        create id name (Some parentId) kind size
 
     let toDatabase entry =
         ( entry.Id,
