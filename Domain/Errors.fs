@@ -1,0 +1,23 @@
+namespace DrizzleCarton.Domain
+
+[<RequireQualifiedAccess>]
+type ValidationError =
+    | UsersCouldNotBeLoaded
+    | EntriesCouldNotBeLoaded
+    | UserNotFound of int
+    | UsernameIsEmpty
+    | UsernameContainsSpaces
+    | UsernameContainsReservedWord
+    | QuotaOutOfRange
+    | EntryNameIsEmpty
+    | EntryNameContainsSlash
+    | EntryNameTooLong
+    | UnknownEntryKind of string
+    | FolderMustHaveSizeZero
+    | FileMustHavePositiveSize
+    | RootFolderInvalid
+    | ParentNotFound of int
+    | ParentMustBeFolder of int
+    | ParentOutsideUserRoot of int
+    | MaximumDepthExceeded
+    | EntryNotFound of int

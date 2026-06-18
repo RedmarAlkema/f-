@@ -7,7 +7,12 @@
 
   <ItemGroup>
     <Compile Include="Database.fs" />
-    <Compile Include="Domain.fs" />
+    <Compile Include="Domain\Result.fs" />
+    <Compile Include="Domain\Errors.fs" />
+    <Compile Include="Domain\ValueObjects.fs" />
+    <Compile Include="Domain\User.fs" />
+    <Compile Include="Domain\Entry.fs" />
+    <Compile Include="Domain\Support.fs" />
     <Compile Include="Model.fs" />
     <Compile Include="Repositories.fs" />
     <Compile Include="Services.fs" />
